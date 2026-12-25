@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>數學題挑戰賽</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            touch-action: manipulation;
+        }
+        /* 答對/答錯閃爍動畫 */
+        @keyframes flashGreen {
+            0%, 100% { border-color: rgba(51, 65, 85, 0.8); }
+            50% { border-color: #10b981; box-shadow: 0 0 20px rgba(16, 185, 129, 0.4); }
+        }
+        @keyframes flashRed {
+            0%, 100% { border-color: rgba(51, 65, 85, 0.8); transform: translateX(0); }
+            25% { border-color: #f43f5e; transform: translateX(-6px); }
+            75% { border-color: #f43f5e; transform: translateX(6px); }
+        }
+        .animate-correct { animation: flashGreen 0.35s ease; }
+        .animate-wrong { animation: flashRed 0.35s ease; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-md bg-slate-800 rounded-3xl shadow-2xl border border-slate-700 p-6">
+        <!-- 標題 -->
+        <div class="text-center mb-5">
+            <h1 class="text-2xl font-bold tracking-wide text-white">🧮 數學題挑戰賽</h1>
+            <p class="text-xs text-slate-400 mt-1">60 秒內答對越多題，分數越高！</p>
+        </div>
+
+        <!-- 開始畫面 -->
+        <div id="startScreen" class="flex flex-col gap-4">
+            <div class="bg-slate-900/60 p-4 rounded-2xl border border-slate-700/50">
+                <div class="text-xs font-medium text-slate-400 mb-3 text-center">選擇難度</div>
+                <div class="grid grid-cols-3 gap-2">
+                    <button data-diff="easy" class="diff-btn py-2.5 rounded-xl text-xs font-bold bg-slate-700 text-slate-300 hover:bg-slate-600 transition cursor-pointer">
+                        簡單<br><span class="font-normal opacity-75">加減法</span>
+                    </button>
+                    <button data-diff="medium" class="diff-btn py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow transition cursor-pointer">
+                        中等<br><span class="font-normal opacity-75">四則運算</span>
+                    </button>
+                    <button data-diff="hard" class="diff-btn py-2.5 rounded-xl text-xs font-bold bg-slate-700 text-slate-300 hover:bg-slate-600 transition cursor-pointer">
+                        困難<br><span class="font-normal opacity-75">進階心算</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="text-center text-xs font-mono text-amber-400">
+                最高紀錄：<span id="highScoreStart">0</span> 分
+            </div>
+
+            <button id="startBtn" class="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-bold py-3.5 rounded-2xl text-lg shadow-lg transition cursor-pointer">
+                開始挑戰！
+            </button>
+        </div>
+
+        <!-- 遊戲進行畫面 -->
+        <div id="gameScreen" class="hidden flex-col">
+            <!-- 狀態列 -->
+            <div class="grid grid-cols-3 gap-2 mb-4 text-center">
+                <div class="bg-slate-900/70 rounded-xl p-2 border border-slate-700/50">
+                    <div class="text-[10px] text-slate-400">剩餘時間</div>
+                    <div id="timeDisplay" class="text-lg font-mono font-bold text-rose-400">60s</div>
+                </div>
+                <div class="bg-slate-900/70 rounded-xl p-2 border border-slate-700/50">
+                    <div class="text-[10px] text-slate-400">目前分數</div>
+                    <div id="scoreDisplay" class="text-lg font-mono font-bold text-emerald-400">0</div>
+                </div>
+                <div class="bg-slate-900/70 rounded-xl p-2 border border-slate-700/50">
+                    <div class="text-[10px] text-slate-400">連勝</div>
+                    <div id="streakDisplay" class="text-lg font-mono font-bold text-amber-400">0</div>
+                </div>
+            </div>
+
+            <!-- 時間進度條 -->
+            <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden mb-5">
+                <div id="timeBar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 transition-all duration-1000 linear" style="width: 100%;"></div>
+            </div>
+
+            <!-- 題目顯示框 -->
+            <div id="questionBox" class="bg-slate-900 rounded-2xl border-2 border-slate-700/80 py-8 px-4 text-center mb-4 transition-all">
+                <div id="questionText" class="text-4xl font-mono font-black tracking-wider text-white">
+                    12 + 8 = ?
+                </div>
+                <div id="feedbackText" class="text-xs font-medium mt-3 h-4 text-slate-400"></div>
+            </div>
+
+            <!-- 答案輸入表單 -->
+            <form id="answerForm" class="flex gap-2">
+                <input 
+                    id="answerInput" 
+                    type="number" 
+                    inputmode="numeric"
+                    placeholder="輸入答案..." 
+                    class="flex-1 bg-slate-900 border border-slate-600 rounded-xl px-4 py-3 text-xl font-mono text-center text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+                    required
+                    autocomplete="off"
+                >
+                <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold px-6 py-3 rounded-xl transition shadow-lg cursor-pointer whitespace-nowrap">
+                    送出
+                </button>
+            </form>
+        </div>
+
+        <!-- 結束畫面 -->
+        <div id="resultScreen" class="hidden flex-col items-center text-center gap-4">
+            <div class="text-5xl">🏆</div>
+            <h2 class="text-2xl font-bold text-white">時間到！</h2>
+            <div class="w-full grid grid-cols-2 gap-3 bg-slate-900/60 p-4 rounded-2xl border border-slate-700/50">
+                <div>
+                    <div class="text-xs text-slate-400">最終得分</div>
+                    <div id="finalScore" class="text-2xl font-mono font-bold text-emerald-400">0</div>
+                </div>
+                <div>
+                    <div class="text-xs text-slate-400">答對 / 總題數</div>
+                    <div id="finalStats" class="text-2xl font-mono font-bold text-sky-400">0 / 0</div>
+                </div>
+            </div>
+            <p id="newRecordText" class="hidden text-xs font-bold text-amber-400">🎉 恭喜創下最高紀錄！</p>
+            <button id="retryBtn" class="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-bold py-3.5 rounded-2xl text-base shadow-lg transition cursor-pointer">
+                再挑戰一次
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 遊戲狀態
+        let difficulty = 'medium';
+        let timeLeft = 60;
+        let score = 0;
+        let streak = 0;
+        let correctCount = 0;
+        let totalCount = 0;
+        let currentAnswer = 0;
+        let timerInterval = null;
+        let highScore = parseInt(localStorage.getItem('mathQuizHighScore') || '0', 10);
+
+        // 取得 DOM 元素
+        const startScreen = document.getElementById('startScreen');
+        const gameScreen = document.getElementById('gameScreen');
+        const resultScreen = document.getElementById('resultScreen');
+        const diffBtns = document.querySelectorAll('.diff-btn');
+        const highScoreStart = document.getElementById('highScoreStart');
+        const startBtn = document.getElementById('startBtn');
+        const retryBtn = document.getElementById('retryBtn');
+
+        const timeDisplay = document.getElementById('timeDisplay');
+        const timeBar = document.getElementById('timeBar');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const streakDisplay = document.getElementById('streakDisplay');
+        const questionBox = document.getElementById('questionBox');
+        const questionText = document.getElementById('questionText');
+        const feedbackText = document.getElementById('feedbackText');
+        const answerForm = document.getElementById('answerForm');
+        const answerInput = document.getElementById('answerInput');
+
+        const finalScore = document.getElementById('finalScore');
+        const finalStats = document.getElementById('finalStats');
+        const newRecordText = document.getElementById('newRecordText');
+
+        highScoreStart.textContent = highScore;
+
+        // 產生隨機整數 [min, max]
+        function rand(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // 產生新題目
+        function generateQuestion() {
+            let a, b, op, text, ans;
+
+            if (difficulty === 'easy') {
+                op = Math.random() < 0.5 ? '+' : '-';
+                a = rand(1, 20);
+                b = rand(1, 20);
+                if (op === '-' && a < b) [a, b] = [b, a]; // 避免負數
+                ans = op === '+' ? a + b : a - b;
+                text = `${a} ${op} ${b} = ?`;
+            } else if (difficulty === 'medium') {
+                const ops = ['+', '-', '×', '÷'];
+                op = ops[rand(0, 3)];
+                if (op === '+') {
+                    a = rand(10, 50); b = rand(10, 50); ans = a + b;
+                } else if (op === '-') {
+                    a = rand(20, 80); b = rand(5, a - 1); ans = a - b;
+                } else if (op === '×') {
+                    a = rand(2, 12); b = rand(2, 12); ans = a * b;
+                } else {
+                    b = rand(2, 10); ans = rand(2, 12); a = b * ans; // 確保整除
+                }
+                text = `${a} ${op} ${b} = ?`;
+            } else {
+                const ops = ['+', '-', '×', '÷'];
+                op = ops[rand(0, 3)];
+                if (op === '+') {
+                    a = rand(50, 250); b = rand(50, 250); ans = a + b;
+                } else if (op === '-') {
+                    a = rand(100, 300); b = rand(20, a - 10); ans = a - b;
+                } else if (op === '×') {
+                    a = rand(6, 19); b = rand(4, 15); ans = a * b;
+                } else {
+                    b = rand(3, 15); ans = rand(5, 20); a = b * ans;
+                }
+                text = `${a} ${op} ${b} = ?`;
+            }
+
+            currentAnswer = ans;
+            questionText.textContent = text;
+        }
+
+        // 開始遊戲
+        function startGame() {
+            timeLeft = 60;
+            score = 0;
+            streak = 0;
+            correctCount = 0;
+            totalCount = 0;
+
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            gameScreen.classList.add('flex');
+
+            updateStatsUI();
+            feedbackText.textContent = '';
+            answerInput.value = '';
+            generateQuestion();
+            answerInput.focus();
+
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timeDisplay.textContent = `${timeLeft}s`;
+                timeBar.style.width = `${(timeLeft / 60) * 100}%`;
+
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        // 更新狀態列
+        function updateStatsUI() {
+            timeDisplay.textContent = `${timeLeft}s`;
+            timeBar.style.width = `${(timeLeft / 60) * 100}%`;
+            scoreDisplay.textContent = score;
+            streakDisplay.textContent = streak;
+        }
+
+        // 處理答案送出
+        answerForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const userVal = parseInt(answerInput.value, 10);
+            if (isNaN(userVal)) return;
+
+            totalCount++;
+            answerInput.value = '';
+
+            questionBox.classList.remove('animate-correct', 'animate-wrong');
+            void questionBox.offsetWidth; // 觸發重繪
+
+            if (userVal === currentAnswer) {
+                correctCount++;
+                streak++;
+                const bonus = Math.min(streak, 5) * 2;
+                score += 10 + bonus;
+                questionBox.classList.add('animate-correct');
+                feedbackText.className = 'text-xs font-bold mt-3 h-4 text-emerald-400';
+                feedbackText.textContent = `✅ 答對了！+${10 + bonus} 分`;
+            } else {
+                streak = 0;
+                questionBox.classList.add('animate-wrong');
+                feedbackText.className = 'text-xs font-bold mt-3 h-4 text-rose-400';
+                feedbackText.textContent = `❌ 答錯了！正確答案是 ${currentAnswer}`;
+            }
+
+            updateStatsUI();
+            generateQuestion();
+            answerInput.focus();
+        });
+
+        // 結束遊戲
+        function endGame() {
+            clearInterval(timerInterval);
+            gameScreen.classList.add('hidden');
+            gameScreen.classList.remove('flex');
+            resultScreen.classList.remove('hidden');
+            resultScreen.classList.add('flex');
+
+            finalScore.textContent = score;
+            finalStats.textContent = `${correctCount} / ${totalCount}`;
+
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('mathQuizHighScore', String(highScore));
+                highScoreStart.textContent = highScore;
+                newRecordText.classList.remove('hidden');
+            } else {
+                newRecordText.classList.add('hidden');
+            }
+        }
+
+        // 難度選擇按鈕
+        diffBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                difficulty = btn.dataset.diff;
+                diffBtns.forEach(b => {
+                    b.className = 'diff-btn py-2.5 rounded-xl text-xs font-bold bg-slate-700 text-slate-300 hover:bg-slate-600 transition cursor-pointer';
+                });
+                btn.className = 'diff-btn py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow transition cursor-pointer';
+            });
+        });
+
+        startBtn.addEventListener('click', startGame);
+        retryBtn.addEventListener('click', () => {
+            resultScreen.classList.add('hidden');
+            resultScreen.classList.remove('flex');
+            startScreen.classList.remove('hidden');
+        });
+    </script>
+</body>
+</html>
